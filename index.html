@@ -167,7 +167,7 @@
             </div>
           </div><div class="form-actions"><button class="btn btn-primary" type="submit">Simpan anggota</button></div></form>
         </section>
-        <button class="btn btn-secondary" data-go="users" style="margin-bottom:12px">Kelola akun pengguna →</button>
+        <button class="btn btn-secondary" data-go="users" <button class="btn btn-secondary" data-go="posts" style="margin-bottom:12px">Kelola postingan komunitas →</button> style="margin-bottom:12px">Kelola akun pengguna →</button>
         <section class="panel"><div class="panel-heading"><div><h2>Database anggota</h2><div class="panel-subtitle" id="studentTotalLabel">0 anggota aktif</div></div><div class="search-field" style="max-width:240px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m16 16 4 4"/></svg><input id="studentListSearch" type="search" placeholder="Cari anggota…"></div></div>
           <div class="field" style="max-width:240px"><label for="memberListType">Tampilkan</label><select id="memberListType"><option value="Semua">Semua anggota</option><option value="Santri">Santri</option><option value="Alumni">Alumni</option></select></div>
           <div class="student-list" id="studentCards"></div><div id="studentsEmpty" class="empty-state hidden"><div class="empty-icon">♙</div>Belum ada anggota yang cocok. Tambahkan anggota atau kelola data melalui Google Sheets.</div>
@@ -230,6 +230,13 @@
   <section class="panel"><div class="panel-heading"><div><h2>Pengguna aplikasi</h2><div class="panel-subtitle" id="userCount">0 menunggu</div></div></div>
     <div class="form-grid"><select id="userFilter" class="field"><option value="menunggu">Menunggu persetujuan</option><option value="aktif">Aktif</option><option value="ditolak">Ditolak</option><option value="blokir">Diblokir</option><option value="semua">Semua</option></select><input id="userSearch" class="field" placeholder="Cari nama / WhatsApp"></div>
     <div id="userList"></div><div class="empty-state hidden" id="userEmpty">Tidak ada pengguna.</div>
+  </section>
+</section>
+
+<section class="view hidden" id="page-posts">
+  <section class="panel"><div class="panel-heading"><div><h2>Postingan komunitas</h2><div class="panel-subtitle" id="postCount">0 perlu dicek</div></div></div>
+    <div class="form-grid"><select id="postFilter" class="field"><option value="ditinjau">Perlu dicek (dilaporkan)</option><option value="tayang">Tayang</option><option value="sembunyi">Disembunyikan</option><option value="semua">Semua</option><option value="dihapus">Dihapus</option></select><input id="postSearch" class="field" placeholder="Cari nama / isi"></div>
+    <div id="postList"></div><div class="empty-state hidden" id="postEmpty">Tidak ada postingan.</div>
   </section>
 </section>
 
@@ -568,6 +575,32 @@ $('#userList').addEventListener('click',async e=>{
     else{busy(true);const r=await api('setUserStatus',{id,status:b.dataset.s});if(!r.ok)throw new Error(r.message);const u=state.users.find(x=>x.id===id);if(u)u.status=b.dataset.s;renderUsers();toast('Status diperbarui.')}
   }catch(x){toast(x.message||'Gagal.',true)}finally{busy(false)}
 });
+
+  /* ===== POSTINGAN KOMUNITAS (tempel tepat di atas function logoutLocal(){ ) ===== */
+state.posts=[];
+const _nav2=navigate;navigate=function(v){_nav2(v);if(v==='posts')loadPosts()};
+async function loadPosts(){
+  if(state.demo){state.posts=[];renderPosts();return}
+  busy(true,'Memuat postingan...');
+  try{const r=await api('getPostsAdmin');if(!r.ok){if(r.auth===false){logoutLocal();toast(r.message,true);return}throw new Error(r.message||'Gagal memuat.')}state.posts=r.posts||[];renderPosts()}
+  catch(e){toast(e.message||'Gagal memuat postingan.',true)}finally{busy(false)}
+}
+function renderPosts(){
+  const f=$('#postFilter').value,q=String($('#postSearch').value||'').toLowerCase();
+  const list=state.posts.filter(p=>(f==='semua'?p.status!=='dihapus':p.status===f)&&(!q||(p.name+' '+p.text).toLowerCase().includes(q)));
+  $('#postCount').textContent=state.posts.filter(p=>p.status==='ditinjau').length+' perlu dicek · '+state.posts.filter(p=>p.status==='tayang').length+' tayang';
+  $('#postList').innerHTML=list.map(p=>`<div class="sched-item" style="align-items:flex-start;gap:10px">${p.photo?`<img src="${esc(p.photo)}" alt="" style="width:56px;height:56px;border-radius:10px;object-fit:cover;flex:none">`:''}<div class="tx-main"><div class="tx-title">${esc(p.name)} <span class="member-type-badge">${esc(p.role)}</span></div><div class="tx-meta">${esc(p.time)} · <b>${esc(p.status)}</b>${p.reports?` · ${p.reports} laporan`:''}</div><div style="font-size:13px;margin-top:5px;white-space:pre-line;word-break:break-word">${esc(String(p.text).slice(0,220))}</div><div class="sched-acts" style="margin-top:8px">${p.status!=='tayang'?`<button class="small-btn" data-p="${esc(p.id)}" data-s="tayang">Tayangkan</button>`:`<button class="small-btn" data-p="${esc(p.id)}" data-s="sembunyi">Sembunyikan</button>`}<button class="small-btn" data-p="${esc(p.id)}" data-s="dihapus">Hapus</button><button class="small-btn" data-bu="${esc(p.uid)}">Blokir penulis</button></div></div></div>`).join('');
+  $('#postEmpty').classList.toggle('hidden',list.length>0);
+}
+$('#postFilter').addEventListener('change',renderPosts);$('#postSearch').addEventListener('input',renderPosts);
+$('#postList').addEventListener('click',async e=>{
+  const b=e.target.closest('[data-p]'),u=e.target.closest('[data-bu]');
+  try{
+    if(b){busy(true);const r=await api('setPostStatus',{id:b.dataset.p,status:b.dataset.s});if(!r.ok)throw new Error(r.message);const p=state.posts.find(x=>x.id===b.dataset.p);if(p)p.status=b.dataset.s;renderPosts();toast('Status diperbarui.')}
+    else if(u){if(!confirm('Blokir akun penulis ini? Ia tidak bisa masuk atau memposting lagi.'))return;busy(true);const r=await api('setUserStatus',{id:u.dataset.bu,status:'blokir'});if(!r.ok)throw new Error(r.message);toast('Akun diblokir.')}
+  }catch(x){toast(x.message||'Gagal.',true)}finally{busy(false)}
+});
+
 
     function logoutLocal(){state.token='';state.adminName='';state.data=null;state.paymentStatus=null;state.selectedIds.clear();sessionStorage.removeItem('hamzaToken');sessionStorage.removeItem('hamzaAdmin');sessionStorage.removeItem('hamzaDemo');state.demo=!CONFIG.API_URL||CONFIG.API_URL.includes('PASTE_APPS_SCRIPT');$('#adminPassword').value='';showLogin();$('#demoNote').classList.toggle('hidden',!state.demo)}
     $('#logoutButton').addEventListener('click',async()=>{try{if(!state.demo&&state.token)await bridgeRequest('logout',{token:state.token})}catch(e){}logoutLocal();toast('Anda berhasil keluar.')});
