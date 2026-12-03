@@ -554,7 +554,7 @@ schedReset();
     /* ===== PENGGUNA (tempel tepat di atas function logoutLocal(){ ) ===== */
 state.users=[];
 const _nav=navigate;navigate=function(v){_nav(v);if(v==='users')loadUsers()};
-const RL={ortu:'Orang tua',santri:'Santri'};
+const RL={ortu:'Orang tua',santri:'Santri',alumni:'Alumni',umum:'Tamu / umum'};
 async function loadUsers(){
   if(state.demo){state.users=[];renderUsers();return}
   busy(true,'Memuat pengguna...');
