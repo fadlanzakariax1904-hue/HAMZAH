@@ -632,6 +632,43 @@ $('#rptList').addEventListener('click',async e=>{
   catch(x){toast(x.message||'Gagal.',true)}finally{busy(false)}
 });
 
+    /* ===== DATA SANTRI DI ADMIN (tempel tepat di atas function logoutLocal(){ , setelah blok pengguna) ===== */
+(function(){
+  const list=document.getElementById('userList');if(!list)return;
+  function deco(){
+    list.querySelectorAll('.sched-item').forEach(row=>{
+      if(row.querySelector('[data-kv]'))return;
+      const b=row.querySelector('[data-u]');if(!b)return;
+      const u=state.users.find(x=>x.id===b.dataset.u);
+      const a=row.querySelector('.sched-acts');
+      if(u&&u.role==='santri'&&a)a.insertAdjacentHTML('afterbegin','<button class="small-btn" data-kv="'+esc(u.wa)+'">Lihat data</button>');
+    });
+  }
+  new MutationObserver(deco).observe(list,{childList:true});
+  list.addEventListener('click',async e=>{
+    const b=e.target.closest('[data-kv]');if(!b)return;
+    try{
+      busy(true,'Memuat data santri...');
+      const r=await api('getSantriDetail',{wa:b.dataset.kv});
+      if(!r.ok)throw new Error(r.message||'Gagal memuat.');
+      if(r.none)return toast('Akun ini belum mengisi data kartu.',true);
+      show(r.profile);
+    }catch(x){toast(x.message||'Gagal.',true)}finally{busy(false)}
+  });
+  function show(p){
+    const old=document.getElementById('ktmAdm');if(old)old.remove();
+    const d=document.createElement('div');d.id='ktmAdm';
+    d.style.cssText='position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:16px';
+    const row=(l,v)=>'<div style="display:flex;gap:10px;padding:7px 0;border-bottom:1px solid #eef2f0;font-size:13.5px"><span style="width:120px;color:#6b7a75;flex:none">'+l+'</span><b style="font-weight:600;overflow-wrap:anywhere">'+esc(v||'-')+'</b></div>';
+    d.innerHTML='<div style="background:#fff;border-radius:18px;max-width:440px;width:100%;max-height:90vh;overflow-y:auto;padding:18px"><div style="display:flex;gap:14px;align-items:flex-start;margin-bottom:10px">'+(p.photo?'<img src="'+p.photo+'" alt="" style="width:96px;height:128px;object-fit:cover;border-radius:10px;flex:none;background:#eee">':'')+'<div><div style="font-weight:800;font-size:16px;line-height:1.3">'+esc(p.name)+'</div><div style="font-size:12.5px;color:#6b7a75;margin-top:4px">NIS: '+esc(p.nis||'(dibuat setelah disetujui)')+'</div></div></div>'
+      +row('Tempat lahir',p.pob)+row('Tanggal lahir',p.dob)+row('Jenis kelamin',p.sex==='L'?'Laki-laki':'Perempuan')+row('Alamat',p.addr)+row('Orang tua/wali',p.wali)+row('WhatsApp wali',p.waWali)+row('Didaftarkan',p.created)
+      +'<p style="font-size:12px;color:#6b7a75;margin:12px 0">Periksa kesesuaian nama, tanggal lahir, dan foto (wajah jelas, satu orang, sopan) sebelum menyetujui. Untuk koreksi data, ubah langsung di sheet ProfilSantri.</p><button id="ktmAdmX" class="btn btn-secondary" style="width:100%">Tutup</button></div>';
+    document.body.appendChild(d);
+    document.getElementById('ktmAdmX').onclick=()=>d.remove();
+    d.addEventListener('click',e=>{if(e.target===d)d.remove()});
+  }
+})();
+
 
 
     function logoutLocal(){state.token='';state.adminName='';state.data=null;state.paymentStatus=null;state.selectedIds.clear();sessionStorage.removeItem('hamzaToken');sessionStorage.removeItem('hamzaAdmin');sessionStorage.removeItem('hamzaDemo');state.demo=!CONFIG.API_URL||CONFIG.API_URL.includes('PASTE_APPS_SCRIPT');$('#adminPassword').value='';showLogin();$('#demoNote').classList.toggle('hidden',!state.demo)}
