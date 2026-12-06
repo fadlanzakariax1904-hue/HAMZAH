@@ -681,6 +681,40 @@ $('#rptList').addEventListener('click',async e=>{
       setTimeout(async()=>{$('#splash').classList.add('done');if(state.demo){showLogin();return;}const token=sessionStorage.getItem('hamzaToken'),name=sessionStorage.getItem('hamzaAdmin');if(token&&name){state.token=token;state.adminName=name;try{const data=await bridgeRequest('getData',{token});if(data.ok){state.data=data;renderAll();showApp();return;}sessionStorage.removeItem('hamzaToken');sessionStorage.removeItem('hamzaAdmin')}catch(e){/* tampilkan login untuk koneksi baru */}}showLogin()},850);
     })();
   </script>
+
+  <script>
+  /* ===== KIRIM PENGUMUMAN (script baru di admin.html, paling akhir sebelum </body>) ===== */
+;(function(){
+  const PUSH_URL='https://super-surf-d31dhz-notif.zaklanco.workers.dev';
+  const G=i=>document.getElementById(i);
+  const st=document.createElement('style');
+  st.textContent='#apFab{position:fixed;right:16px;bottom:18px;z-index:9998;border:0;border-radius:999px;padding:12px 16px;background:#0f5c3a;color:#fff;font:600 14px system-ui,sans-serif;box-shadow:0 6px 18px #0004}'+
+  '#apBox{position:fixed;inset:0;z-index:9999;background:#0006;display:none;align-items:center;justify-content:center;padding:16px}#apBox.on{display:flex}'+
+  '#apCard{background:#fff;color:#222;border-radius:16px;padding:18px;width:100%;max-width:420px;font-family:system-ui,sans-serif}#apCard h3{margin:0 0 6px;font-size:17px;color:#0f5c3a}'+
+  '#apCard label{display:block;font-size:12px;margin:10px 0 4px;color:#555}#apCard input,#apCard textarea{width:100%;box-sizing:border-box;padding:10px;border:1px solid #cdd6d0;border-radius:10px;font:inherit}#apCard textarea{min-height:80px}'+
+  '#apCard .r{display:flex;gap:8px;margin-top:14px}#apCard button{flex:1;padding:12px;border:0;border-radius:10px;font:600 14px inherit;font-family:inherit;background:#0f5c3a;color:#fff}#apCard button.g{background:#e8ece9;color:#333}#apCard button:disabled{opacity:.5}#apM{font-size:13px;margin-top:10px}';
+  document.head.appendChild(st);
+  const fab=document.createElement('button');fab.id='apFab';fab.textContent='📣 Pengumuman';
+  const box=document.createElement('div');box.id='apBox';
+  box.innerHTML='<div id="apCard"><h3>Kirim pengumuman ke semua jamaah</h3><label>Kunci notifikasi</label><input id="apK" type="password" autocomplete="off"><label>Judul</label><input id="apT" maxlength="80"><label>Isi</label><textarea id="apB" maxlength="240"></textarea><div id="apM"></div><div class="r"><button class="g" id="apX">Tutup</button><button id="apS">Kirim</button></div></div>';
+  document.body.appendChild(fab);document.body.appendChild(box);
+  try{G('apK').value=localStorage.getItem('hz_ak')||''}catch(e){}
+  fab.onclick=()=>box.classList.add('on');
+  G('apX').onclick=()=>box.classList.remove('on');
+  G('apS').onclick=async()=>{
+    const s=G('apS'),m=G('apM');s.disabled=true;m.textContent='Mengirim...';
+    try{
+      const k=G('apK').value.trim();
+      const r=await fetch(PUSH_URL+'/send',{method:'POST',body:JSON.stringify({key:k,title:G('apT').value,body:G('apB').value})});
+      const j=await r.json();if(!j.ok)throw new Error(j.message||'Gagal');
+      try{localStorage.setItem('hz_ak',k)}catch(e){}
+      m.textContent='Terkirim ke '+j.sent+' perangkat.';G('apT').value='';G('apB').value='';
+    }catch(e){m.textContent='Gagal: '+e.message}
+    s.disabled=false;
+  };
+})();
+</script>
+  
 </body>
 </html>
 
