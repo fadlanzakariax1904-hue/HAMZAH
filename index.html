@@ -728,6 +728,7 @@ $('#rptList').addEventListener('click',async e=>{
   box.innerHTML='<div id="stCard"><canvas id="stCv"></canvas>'+
     '<div class="field"><label for="stT">Judul</label><input id="stT" maxlength="80" placeholder="Contoh: Kajian Malam Jumat"></div>'+
     '<div class="field"><label for="stB">Isi pengumuman</label><textarea id="stB" maxlength="600" placeholder="Tulis isi pengumuman"></textarea></div>'+
+    '<div class="field"><label for="stE">Tulisan kaligrafi penutup (boleh dikosongkan)</label><input id="stE" maxlength="40" value="جمعة مباركة"></div>'+
     '<div class="field"><label for="stS">Ukuran</label><select id="stS"><option value="1080">Kotak (feed)</option><option value="1350">Potret (feed 4:5)</option><option value="1920">Story / status WA</option></select></div>'+
     '<div class="form-actions"><button type="button" class="btn btn-ghost" id="stX">Tutup</button><button type="button" class="btn btn-secondary" id="stSh">Bagikan</button><button type="button" class="btn btn-primary" id="stDl">Unduh PNG</button></div></div>';
   document.body.appendChild(box);
@@ -749,25 +750,48 @@ $('#rptList').addEventListener('click',async e=>{
     }catch(e){}
   };
   img.src='logo2.png';
+  /* opsional: kalau ada gapura.png (PNG transparan), dipakai menggantikan gambar gerbang */
+  let gapura=null;const gp=new Image();gp.onload=()=>{gapura=gp;draw()};gp.src='gapura.png';
+  const font=document.createElement('link');font.rel='stylesheet';
+  font.href='https://fonts.googleapis.com/css2?family=Amiri:wght@700&family=Aref+Ruqaa:wght@700&family=Montserrat:wght@500;600;700;800&display=swap';
+  document.head.appendChild(font);
 
   function background(H){
-    const g=c.createLinearGradient(0,0,W,H);
-    g.addColorStop(0,'#17804a');g.addColorStop(.55,'#08593a');g.addColorStop(1,'#05372a');
-    c.fillStyle=g;c.fillRect(0,0,W,H);
-    /* lengkungan gerbang di kanan atas + tiang */
-    c.fillStyle='rgba(255,255,255,.13)';
-    c.beginPath();c.moveTo(540,0);c.bezierCurveTo(800,40,915,210,920,470);c.lineTo(W,470);c.lineTo(W,0);c.fill();
-    c.fillRect(905,470,175,34);c.fillRect(930,504,150,H-504);
-    c.strokeStyle='rgba(255,255,255,.22)';c.lineWidth=4;
-    c.beginPath();c.moveTo(610,0);c.bezierCurveTo(840,70,965,230,970,470);c.stroke();
-    for(let y=580;y<H;y+=90){c.beginPath();c.moveTo(930,y);c.lineTo(W,y);c.stroke()}
-    /* siluet masjid di bawah */
-    const b=H-150;
-    c.fillStyle='rgba(255,255,255,.09)';
-    const dome=(x,r,base)=>{c.fillRect(x-r,base,r*2,H-base);c.beginPath();c.moveTo(x-r,base);c.bezierCurveTo(x-r*1.25,base-r*.9,x-r*.15,base-r,x,base-r*1.5);c.bezierCurveTo(x+r*.15,base-r,x+r*1.25,base-r*.9,x+r,base);c.fill();c.fillRect(x-2,base-r*1.5-30,4,32)};
-    const minaret=(x,h)=>{c.fillRect(x-17,b-h,34,h+150);c.fillRect(x-27,b-h+45,54,12);dome(x,20,b-h)};
-    minaret(95,250);minaret(835,250);dome(465,125,b-30);dome(270,72,b);dome(660,72,b);
-    c.fillRect(0,b+35,W,H);
+    const rg=c.createRadialGradient(0,160,0,0,160,H*1.15);
+    rg.addColorStop(0,'#157a38');rg.addColorStop(.45,'#0c6040');rg.addColorStop(1,'#04291f');
+    c.fillStyle=rg;c.fillRect(0,0,W,H);
+    const cx=482,cy=400,a0=-1.6;
+    const shade=(x1,x2,cols)=>{const g=c.createLinearGradient(x1,0,x2,0);cols.forEach((v,i)=>g.addColorStop(i/(cols.length-1),v));return g};
+    const ring=(r1,r2,fill)=>{c.beginPath();c.arc(cx,cy,r2,a0,0);c.arc(cx,cy,r1,0,a0,true);c.closePath();c.fillStyle=fill;c.fill()};
+    const rect=(x,y,w,h,fill)=>{c.fillStyle=fill;c.fillRect(x,y,w,h)};
+    c.save();c.shadowColor='rgba(0,0,0,.45)';c.shadowBlur=40;c.shadowOffsetX=-14;
+    /* dinding di luar lengkungan */
+    c.beginPath();c.arc(cx,cy,581,a0,0);c.lineTo(W,cy);c.lineTo(W,0);c.closePath();c.fillStyle='#3f5247';c.fill();
+    ring(411,581,shade(560,W,['#c4cbbd','#97a291','#657263']));
+    c.restore();
+    /* profil batu */
+    ring(411,436,'#46584b');ring(436,446,'#d7dccd');ring(446,462,'#77856f');ring(462,468,'#cfd5c5');
+    ring(548,556,'#55634f');ring(556,570,'#d3d8c8');ring(570,581,'#69775f');
+    /* ukiran relung di sepanjang lengkungan */
+    for(let t=-1.48;t<-.08;t+=.135){
+      c.save();c.translate(cx+508*Math.cos(t),cy+508*Math.sin(t));c.rotate(t+Math.PI/2);
+      [[25,'#dde1d2'],[18,'#4d5d4e'],[9,'#aab3a0']].forEach(([r,f])=>{c.beginPath();c.moveTo(-r,32);c.lineTo(-r,-8);c.arc(0,-8,r,Math.PI,0);c.lineTo(r,32);c.closePath();c.fillStyle=f;c.fill()});
+      rect(-4,-12,8,40,'#4d5d4e');c.restore();
+    }
+    /* tiang */
+    c.save();c.shadowColor='rgba(0,0,0,.5)';c.shadowBlur=35;c.shadowOffsetX=-14;
+    rect(915,540,W-915,H-540,shade(915,W,['#26382d','#7d8975','#566452','#2f4034']));
+    c.restore();
+    /* kepala tiang bertingkat */
+    [[855,400,22,'#dce0d1'],[868,422,30,'#8f9a86'],[855,452,14,'#cdd3c2'],[880,466,44,'#6d7b66'],[870,510,16,'#d3d8c8'],[898,526,22,'#55644f']].forEach(([x,y,h,f])=>{
+      rect(x,y,W-x,h,shade(x,W,[f,f,'#3c4d3f']));rect(x,y+h-4,W-x,4,'rgba(0,0,0,.35)');
+    });
+    /* sambungan batu dan alur tiang */
+    for(let y=640;y<H;y+=92){rect(915,y,W-915,4,'rgba(0,0,0,.4)');rect(915,y+4,W-915,2,'rgba(255,255,255,.25)')}
+    rect(950,548,5,H-548,'rgba(0,0,0,.3)');rect(955,548,3,H-548,'rgba(255,255,255,.2)');
+    /* tekstur batu */
+    for(let i=0;i<2600;i++){const x=860+(i*97)%220,y=(i*211)%H;if(y>540&&x<915)continue;if(y<400&&Math.hypot(x-cx,y-cy)<412)continue;rect(x,y,2+i%3,2,i%2?'rgba(255,255,255,.09)':'rgba(0,0,0,.13)')}
+    if(gapura){rect(0,0,W,H,rg);const k=H/gapura.height;c.drawImage(gapura,W-gapura.width*k,0,gapura.width*k,H)}
   }
 
   function wrap(text,max){
@@ -787,41 +811,47 @@ $('#rptList').addEventListener('click',async e=>{
   }
 
   function draw(){
-    const H=+G('stS').value;cv.width=W;cv.height=H;
+    const H=+G('stS').value,X=455;cv.width=W;cv.height=H;
     background(H);
+    const M='Montserrat,'+F, AR='Amiri,serif', KL="'Aref Ruqaa',Amiri,serif";
     c.fillStyle=c.strokeStyle='#fff';c.textAlign='center';c.textBaseline='middle';
-    if(logo){const s=Math.min(130/logo.width,130/logo.height);c.drawImage(logo,W/2-logo.width*s/2,55,logo.width*s,logo.height*s)}
-    c.font='800 34px '+F;c.fillText('HAMZA APP',W/2,215);
-    c.font='500 22px '+F;c.fillText('asy-syifaa wal marzuuqiyyah',W/2,250);
+    if(logo){const s=Math.min(120/logo.width,120/logo.height);c.drawImage(logo,X-logo.width*s/2,95,logo.width*s,logo.height*s)}
+    c.font='800 34px '+M;c.fillText('HAMZA APP',X,248);
+    c.font='500 19px '+M;c.fillText('ASY-SYIFAA WAL MARZUUQIYYAH',X,283);
 
-    /* judul + isi: font otomatis mengecil sampai muat */
-    const title=G('stT').value.trim()||'Judul Pengumuman', body=G('stB').value.trim()||'Isi pengumuman tampil di sini.';
-    const top=295, bottom=H-205, max=780;
-    let k=1,tl,bl,th,bh,total;
-    do{
-      c.font='800 '+66*k+'px '+F;tl=wrap(title,max);th=80*k;
-      c.font='400 '+38*k+'px '+F;bl=wrap(body,max);bh=56*k;
-      total=tl.length*th+70*k+bl.length*bh;k-=.04;
-    }while(total>bottom-top&&k>.3);
-    k+=.04;
+    const title=G('stT').value.trim()||'Judul Pengumuman', body=G('stB').value.trim()||'Isi pengumuman tampil di sini.', end=G('stE').value.trim();
+    const top=340, bottom=H-185, max=680;
+    let k=1,tl,bl,th,bh,eh,total;
+    for(;;){
+      c.font='700 '+62*k+'px '+AR;tl=wrap(title,max);th=86*k;
+      c.font='600 '+31*k+'px '+M;bl=wrap(body,max);bh=47*k;
+      eh=end?150*k:0;total=tl.length*th+bl.length*bh+90*k+eh;
+      if(total<=bottom-top||k<=.35)break;k-=.04;
+    }
     let y=top+Math.max(0,(bottom-top-total)/2);
-    c.font='800 '+66*k+'px '+F;tl.forEach(l=>{c.fillText(l,W/2,y+th/2);y+=th});
-    const m=y+35*k;
-    c.fillRect(W/2-180,m-1,360,2);
-    c.save();c.translate(W/2,m);c.rotate(Math.PI/4);c.fillRect(-9,-9,18,18);c.restore();
-    y+=70*k;
-    c.font='400 '+38*k+'px '+F;bl.forEach(l=>{c.fillText(l,W/2,y+bh/2);y+=bh});
+    c.font='700 '+62*k+'px '+AR;tl.forEach(l=>{c.fillText(l,X,y+th/2);y+=th});
+    y+=20*k;
+    c.font='600 '+31*k+'px '+M;bl.forEach(l=>{c.fillText(l,X,y+bh/2);y+=bh});
+    y+=38*k;
+    /* garis pemisah bertitik wajik */
+    const wajik=(x,r)=>{c.beginPath();c.moveTo(x-r,y);c.lineTo(x,y-r);c.lineTo(x+r,y);c.lineTo(x,y+r);c.fill()};
+    c.fillRect(X-130,y-1,112,2);c.fillRect(X+18,y-1,112,2);
+    [-142,142].forEach(d=>wajik(X+d,8));[-9,9].forEach(d=>wajik(X+d,5));
+    y+=32*k;
+    if(end){let f=104*k;c.font='700 '+f+'px '+KL;const w=c.measureText(end).width;if(w>max){f*=max/w;c.font='700 '+f+'px '+KL}c.fillText(end,X,y+eh/2)}
 
-    /* bagian bawah: Instagram + ajakan unduh */
-    c.font='600 30px '+F;
-    const iw=c.measureText(IG).width, sx=W/2-(iw+52)/2, iy=H-108;
-    c.lineWidth=3.5;c.beginPath();
-    if(c.roundRect)c.roundRect(sx,iy-18,36,36,10);else c.rect(sx,iy-18,36,36);
+    /* kaki: nama di kiri, Instagram + ajakan di kanan */
+    c.textAlign='left';
+    c.font='800 32px '+M;c.fillText('HAMZA APP',80,H-108);
+    c.font='500 20px '+M;c.fillText('Sistem Keuangan Majelis',80,H-72);
+    const sx=465,iy=H-108;
+    c.lineWidth=3;c.beginPath();
+    if(c.roundRect)c.roundRect(sx,iy-16,32,32,9);else c.rect(sx,iy-16,32,32);
     c.stroke();
-    c.beginPath();c.arc(sx+18,iy,8,0,7);c.stroke();
-    c.beginPath();c.arc(sx+27,iy-9,3,0,7);c.fill();
-    c.textAlign='left';c.fillText(IG,sx+52,iy);
-    c.textAlign='center';c.font='800 32px '+F;c.fillText(CTA,W/2,H-55);
+    c.beginPath();c.arc(sx+16,iy,7,0,7);c.stroke();
+    c.beginPath();c.arc(sx+24,iy-8,2.5,0,7);c.fill();
+    c.font='700 25px '+M;c.fillText(IG,sx+44,iy,385);
+    c.font='700 22px '+M;c.fillText(CTA,sx,H-70,420);
   }
 
   const png=()=>new Promise(r=>cv.toBlob(r,'image/png'));
@@ -835,17 +865,19 @@ $('#rptList').addEventListener('click',async e=>{
     if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file]})}catch(e){}}
     else{save(blob);toast('Perangkat ini belum bisa berbagi langsung, gambar diunduh.')}
   };
-  ['stT','stB','stS'].forEach(i=>G(i).addEventListener('input',draw));
+  ['stT','stB','stE','stS'].forEach(i=>G(i).addEventListener('input',draw));
   G('stX').onclick=()=>box.classList.remove('on');
 
   /* tombol pembuka di halaman Berita */
   const open=document.createElement('button');
   open.type='button';open.className='btn btn-primary btn-block';open.style.marginBottom='16px';
   open.textContent='Studio papan pengumuman';
-  open.onclick=()=>{box.classList.add('on');draw()};
+  open.onclick=()=>{box.classList.add('on');draw();
+    Promise.all(['700 60px Amiri',"700 90px 'Aref Ruqaa'",'500 20px Montserrat','600 30px Montserrat','700 25px Montserrat','800 34px Montserrat'].map(f=>document.fonts.load(f,'Aa جمعة'))).then(draw,draw)};
   G('newsSeg').before(open);
 })();
 </script>
+
 
 </body>
 </html>
