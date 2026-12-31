@@ -730,27 +730,30 @@ $('#rptList').addEventListener('click',async e=>{
     '<div class="field"><label for="stB">Isi pengumuman</label><textarea id="stB" maxlength="600" placeholder="Tulis isi pengumuman"></textarea></div>'+
     '<div class="field"><label for="stE">Tulisan kaligrafi penutup (boleh dikosongkan)</label><input id="stE" maxlength="40" value="جمعة مباركة"></div>'+
     '<div class="field"><label for="stF">Foto gerbang / masjid (bagian bangunan di sisi kanan)</label><input id="stF" type="file" accept="image/*"></div>'+
+    '<div class="field"><label>Riwayat foto</label><div class="news-previews" id="stH"></div><div class="sched-acts"><button type="button" class="btn btn-secondary small-btn" id="stEx">Simpan file riwayat</button><label class="btn btn-ghost small-btn" for="stIm">Masukkan riwayat</label><input id="stIm" type="file" accept=".json,application/json" class="hidden"></div></div>'+
+    '<div class="field"><label><input type="checkbox" id="stW"> Jadikan logo putih</label></div>'+
     '<div class="field"><label for="stS">Ukuran</label><select id="stS"><option value="1080">Kotak (feed)</option><option value="1350">Potret (feed 4:5)</option><option value="1920">Story / status WA</option></select></div>'+
     '<div class="form-actions"><button type="button" class="btn btn-ghost" id="stX">Tutup</button><button type="button" class="btn btn-secondary" id="stSh">Bagikan</button><button type="button" class="btn btn-primary" id="stDl">Unduh PNG</button></div></div>';
   document.body.appendChild(box);
   const G=i=>document.getElementById(i), cv=G('stCv'), c=cv.getContext('2d');
 
-  /* logo2.png dijadikan putih semua */
+  /* logo favicon; latar polosnya dibuang */
   let logo=null;
   const img=new Image();
-  img.onload=()=>{
+  img.onload=olah;
+  function olah(){
     const k=document.createElement('canvas');k.width=img.width;k.height=img.height;
     const x=k.getContext('2d');x.drawImage(img,0,0);
     try{
       const d=x.getImageData(0,0,k.width,k.height),p=d.data,bg=[p[0],p[1],p[2]],solid=p[3]>250;
       for(let i=0;i<p.length;i+=4){
         if(solid&&Math.abs(p[i]-bg[0])+Math.abs(p[i+1]-bg[1])+Math.abs(p[i+2]-bg[2])<60)p[i+3]=0;
-        p[i]=p[i+1]=p[i+2]=255;
+        if(G('stW').checked)p[i]=p[i+1]=p[i+2]=255;
       }
       x.putImageData(d,0,0);logo=k;draw();
     }catch(e){}
-  };
-  img.src='logo2.png';
+  }
+  img.src='favicon-33.png';
   /* opsional: kalau ada gapura.png (PNG transparan), dipakai menggantikan gambar gerbang */
   let gapura=null;const gp=new Image();gp.onload=()=>{gapura=gp;draw()};gp.src='gapura.png';
   const font=document.createElement('link');font.rel='stylesheet';
@@ -855,18 +858,16 @@ $('#rptList').addEventListener('click',async e=>{
     y+=32*k;
     if(end){let f=104*k;c.font='700 '+f+'px '+KL;const w=c.measureText(end).width;if(w>max){f*=max/w;c.font='700 '+f+'px '+KL}c.fillText(end,X,y+eh/2)}
 
-    /* kaki: nama di kiri, Instagram + ajakan di kanan */
-    c.textAlign='left';
-    c.font='800 32px '+M;c.fillText('HAMZA APP',80,H-108);
-    c.font='500 20px '+M;c.fillText('Sistem Keuangan Majelis',80,H-72);
-    const sx=465,iy=H-108;
+    /* kaki: Instagram + ajakan di tengah */
+    c.textAlign='left';c.font='700 27px '+M;
+    const sx=X-(c.measureText(IG).width+46)/2,iy=H-112;
     c.lineWidth=3;c.beginPath();
     if(c.roundRect)c.roundRect(sx,iy-16,32,32,9);else c.rect(sx,iy-16,32,32);
     c.stroke();
     c.beginPath();c.arc(sx+16,iy,7,0,7);c.stroke();
     c.beginPath();c.arc(sx+24,iy-8,2.5,0,7);c.fill();
-    c.font='700 25px '+M;c.fillText(IG,sx+44,iy,385);
-    c.font='700 22px '+M;c.fillText(CTA,sx,H-70,420);
+    c.fillText(IG,sx+46,iy);
+    c.textAlign='center';c.font='700 24px '+M;c.fillText(CTA,X,H-68);
   }
 
   const png=()=>new Promise(r=>cv.toBlob(r,'image/png'));
@@ -882,12 +883,43 @@ $('#rptList').addEventListener('click',async e=>{
   };
   ['stT','stB','stE','stS'].forEach(i=>G(i).addEventListener('input',draw));
   let foto=null;
-  G('stF').onchange=e=>{
-    const f=e.target.files[0];if(!f){foto=null;draw();return}
-    const im=new Image(),u=URL.createObjectURL(f);
-    im.onload=()=>{foto=im;URL.revokeObjectURL(u);draw()};
-    im.onerror=()=>toast('Foto tidak bisa dibaca.',true);im.src=u;
+  G('stW').onchange=()=>{if(img.naturalWidth)olah()};
+
+  /* riwayat foto, disimpan di perangkat (IndexedDB) */
+  const db=new Promise((res,rej)=>{const q=indexedDB.open('hamzaStudio',1);q.onupgradeneeded=()=>q.result.createObjectStore('foto',{keyPath:'id'});q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)});
+  const tx=async(mode,fn)=>{const d=await db;return new Promise((res,rej)=>{const t=d.transaction('foto',mode),q=fn(t.objectStore('foto'));t.oncomplete=()=>res(q&&q.result);t.onerror=()=>rej(t.error)})};
+  function pakai(src){const im=new Image();im.onload=()=>{foto=im;draw()};im.src=src}
+  async function riwayat(){
+    const list=((await tx('readonly',o=>o.getAll()))||[]).reverse(),root=G('stH');
+    root.innerHTML=list.length?'':'<span class="helper-text">Belum ada foto.</span>';
+    list.forEach(it=>{
+      const d=document.createElement('div');d.className='news-prev';
+      d.innerHTML='<img alt="Pakai foto ini"><button type="button" aria-label="Hapus foto">✕</button>';
+      const m=d.querySelector('img');m.src=it.data;m.onclick=()=>pakai(it.data);
+      d.querySelector('button').onclick=async()=>{await tx('readwrite',o=>o.delete(it.id));riwayat()};
+      root.appendChild(d);
+    });
+  }
+  G('stF').onchange=async e=>{
+    const f=e.target.files[0];e.target.value='';if(!f)return;
+    try{const data=await compressPhoto(f,1920);pakai(data);await tx('readwrite',o=>o.put({id:Date.now(),data}));riwayat()}
+    catch(x){toast('Foto tidak bisa dibaca atau disimpan.',true)}
   };
+  G('stEx').onclick=async()=>{
+    const list=await tx('readonly',o=>o.getAll());
+    if(!list.length){toast('Riwayat masih kosong.',true);return}
+    const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(list)],{type:'application/json'}));a.download='riwayat-studio-hamza.json';
+    document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+  };
+  G('stIm').onchange=async e=>{
+    const f=e.target.files[0];e.target.value='';if(!f)return;
+    try{
+      const list=JSON.parse(await f.text()).filter(x=>x&&x.id&&String(x.data).startsWith('data:image/'));
+      for(const it of list)await tx('readwrite',o=>o.put({id:it.id,data:it.data}));
+      riwayat();toast(list.length+' foto dimasukkan.');
+    }catch(x){toast('File riwayat tidak valid.',true)}
+  };
+  riwayat().catch(()=>{});
   G('stX').onclick=()=>box.classList.remove('on');
 
   /* tombol pembuka di halaman Berita */
