@@ -729,6 +729,7 @@ $('#rptList').addEventListener('click',async e=>{
     '<div class="field"><label for="stT">Judul</label><input id="stT" maxlength="80" placeholder="Contoh: Kajian Malam Jumat"></div>'+
     '<div class="field"><label for="stB">Isi pengumuman</label><textarea id="stB" maxlength="600" placeholder="Tulis isi pengumuman"></textarea></div>'+
     '<div class="field"><label for="stE">Tulisan kaligrafi penutup (boleh dikosongkan)</label><input id="stE" maxlength="40" value="جمعة مباركة"></div>'+
+    '<div class="field"><label for="stF">Foto gerbang / masjid (bagian bangunan di sisi kanan)</label><input id="stF" type="file" accept="image/*"></div>'+
     '<div class="field"><label for="stS">Ukuran</label><select id="stS"><option value="1080">Kotak (feed)</option><option value="1350">Potret (feed 4:5)</option><option value="1920">Story / status WA</option></select></div>'+
     '<div class="form-actions"><button type="button" class="btn btn-ghost" id="stX">Tutup</button><button type="button" class="btn btn-secondary" id="stSh">Bagikan</button><button type="button" class="btn btn-primary" id="stDl">Unduh PNG</button></div></div>';
   document.body.appendChild(box);
@@ -813,6 +814,20 @@ $('#rptList').addEventListener('click',async e=>{
   function draw(){
     const H=+G('stS').value,X=455;cv.width=W;cv.height=H;
     background(H);
+    if(foto){
+      /* foto diwarnai hijau dan memudar ke kiri */
+      const o=document.createElement('canvas');o.width=W;o.height=H;const x=o.getContext('2d');
+      const r=Math.max(W/foto.width,H/foto.height),w=foto.width*r,h=foto.height*r;
+      x.drawImage(foto,W-w,(H-h)/2,w,h);
+      x.globalCompositeOperation='color';x.fillStyle='#14704a';x.fillRect(0,0,W,H);
+      x.globalCompositeOperation='multiply';x.fillStyle='#b9d6c6';x.fillRect(0,0,W,H);
+      x.globalCompositeOperation='destination-in';
+      const g=x.createLinearGradient(0,0,W,0);g.addColorStop(.45,'rgba(0,0,0,0)');g.addColorStop(.86,'#000');
+      x.fillStyle=g;x.fillRect(0,0,W,H);
+      const dasar=c.createRadialGradient(0,160,0,0,160,H*1.15);
+      dasar.addColorStop(0,'#157a38');dasar.addColorStop(.45,'#0c6040');dasar.addColorStop(1,'#04291f');
+      c.fillStyle=dasar;c.fillRect(0,0,W,H);c.drawImage(o,0,0);
+    }
     const M='Montserrat,'+F, AR='Amiri,serif', KL="'Aref Ruqaa',Amiri,serif";
     c.fillStyle=c.strokeStyle='#fff';c.textAlign='center';c.textBaseline='middle';
     if(logo){const s=Math.min(120/logo.width,120/logo.height);c.drawImage(logo,X-logo.width*s/2,95,logo.width*s,logo.height*s)}
@@ -866,6 +881,13 @@ $('#rptList').addEventListener('click',async e=>{
     else{save(blob);toast('Perangkat ini belum bisa berbagi langsung, gambar diunduh.')}
   };
   ['stT','stB','stE','stS'].forEach(i=>G(i).addEventListener('input',draw));
+  let foto=null;
+  G('stF').onchange=e=>{
+    const f=e.target.files[0];if(!f){foto=null;draw();return}
+    const im=new Image(),u=URL.createObjectURL(f);
+    im.onload=()=>{foto=im;URL.revokeObjectURL(u);draw()};
+    im.onerror=()=>toast('Foto tidak bisa dibaca.',true);im.src=u;
+  };
   G('stX').onclick=()=>box.classList.remove('on');
 
   /* tombol pembuka di halaman Berita */
