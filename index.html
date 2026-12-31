@@ -727,11 +727,12 @@ $('#rptList').addEventListener('click',async e=>{
   const box=document.createElement('div');box.id='stBox';
   box.innerHTML='<div id="stCard"><canvas id="stCv"></canvas>'+
     '<div class="field"><label for="stT">Judul</label><input id="stT" maxlength="80" placeholder="Contoh: Kajian Malam Jumat"></div>'+
-    '<div class="field"><label for="stB">Isi pengumuman</label><textarea id="stB" maxlength="600" placeholder="Tulis isi pengumuman"></textarea></div>'+
+    '<div class="field"><label for="stB">Isi pengumuman</label><textarea id="stB" maxlength="3000" style="min-height:180px" placeholder="Tulis isi pengumuman"></textarea></div>'+
     '<div class="field"><label for="stE">Tulisan kaligrafi penutup (boleh dikosongkan)</label><input id="stE" maxlength="40" value="جمعة مباركة"></div>'+
     '<div class="field"><label for="stF">Foto gerbang / masjid (bagian bangunan di sisi kanan)</label><input id="stF" type="file" accept="image/*"></div>'+
     '<div class="field"><label>Riwayat foto</label><div class="news-previews" id="stH"></div><div class="sched-acts"><button type="button" class="btn btn-secondary small-btn" id="stEx">Simpan file riwayat</button><label class="btn btn-ghost small-btn" for="stIm">Masukkan riwayat</label><input id="stIm" type="file" accept=".json,application/json" class="hidden"></div></div>'+
     '<div class="field"><label><input type="checkbox" id="stW"> Jadikan logo putih</label></div>'+
+    '<div class="field"><label for="stA">Perataan isi</label><select id="stA"><option value="left">Rata kiri</option><option value="center" selected>Rata tengah</option><option value="right">Rata kanan</option></select></div>'+
     '<div class="field"><label for="stS">Ukuran</label><select id="stS"><option value="1080">Kotak (feed)</option><option value="1350">Potret (feed 4:5)</option><option value="1920">Story / status WA</option></select></div>'+
     '<div class="form-actions"><button type="button" class="btn btn-ghost" id="stX">Tutup</button><button type="button" class="btn btn-secondary" id="stSh">Bagikan</button><button type="button" class="btn btn-primary" id="stDl">Unduh PNG</button></div></div>';
   document.body.appendChild(box);
@@ -838,18 +839,18 @@ $('#rptList').addEventListener('click',async e=>{
     c.font='500 19px '+M;c.fillText('ASY-SYIFAA WAL MARZUUQIYYAH',X,283);
 
     const title=G('stT').value.trim()||'Judul Pengumuman', body=G('stB').value.trim()||'Isi pengumuman tampil di sini.', end=G('stE').value.trim();
-    const top=340, bottom=H-185, max=680;
+    const top=340, bottom=H-185, max=740, rata=G('stA').value, bx=rata==='left'?X-max/2:rata==='right'?X+max/2:X;
     let k=1,tl,bl,th,bh,eh,total;
     for(;;){
       c.font='700 '+62*k+'px '+AR;tl=wrap(title,max);th=86*k;
       c.font='600 '+31*k+'px '+M;bl=wrap(body,max);bh=47*k;
       eh=end?150*k:0;total=tl.length*th+bl.length*bh+90*k+eh;
-      if(total<=bottom-top||k<=.35)break;k-=.04;
+      if(total<=bottom-top||k<=.3)break;k-=.02;
     }
     let y=top+Math.max(0,(bottom-top-total)/2);
     c.font='700 '+62*k+'px '+AR;tl.forEach(l=>{c.fillText(l,X,y+th/2);y+=th});
     y+=20*k;
-    c.font='600 '+31*k+'px '+M;bl.forEach(l=>{c.fillText(l,X,y+bh/2);y+=bh});
+    c.font='600 '+31*k+'px '+M;c.textAlign=rata;bl.forEach(l=>{c.fillText(l,bx,y+bh/2);y+=bh});c.textAlign='center';
     y+=38*k;
     /* garis pemisah bertitik wajik */
     const wajik=(x,r)=>{c.beginPath();c.moveTo(x-r,y);c.lineTo(x,y-r);c.lineTo(x+r,y);c.lineTo(x,y+r);c.fill()};
@@ -881,7 +882,7 @@ $('#rptList').addEventListener('click',async e=>{
     if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file]})}catch(e){}}
     else{save(blob);toast('Perangkat ini belum bisa berbagi langsung, gambar diunduh.')}
   };
-  ['stT','stB','stE','stS'].forEach(i=>G(i).addEventListener('input',draw));
+  ['stT','stB','stE','stA','stS'].forEach(i=>G(i).addEventListener('input',draw));
   let foto=null;
   G('stW').onchange=()=>{if(img.naturalWidth)olah()};
 
@@ -931,6 +932,7 @@ $('#rptList').addEventListener('click',async e=>{
   G('newsSeg').before(open);
 })();
 </script>
+
 
 
 </body>
